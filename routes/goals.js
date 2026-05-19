@@ -1,43 +1,89 @@
 var express = require('express');
 var router = express.Router();
 
-let goals = [
-    { id_: 1, title: 'Goal 1', description: 'Description for Goal 1', duedate: '2024-07-10' },
-    { id_: 2, title: 'Goal 2', description: 'Description for Goal 2', duedate: '2024-07-20' },
-    { id_: 3, title: 'Goal 3', description: 'Description for Goal 3', duedate: '2024-07-30' }
-];
+const Goal = require('../models/goal');
 
-router.get('/getGoals', (req, res) => {
-    res.status(200).json(goals);
-});
 
-router.post('/addGoal', (req, res) => {
-    const { title, description, duedate } = req.body;
+// Get all
+router.get('/getGoals', async (req, res) => {
 
-    if (title && description && duedate) {
-        const newGoal = {
-            id_: Math.floor(Math.random() * 1000) + 1,
-            title,
-            description,
-            duedate
-        };
+    try {
 
-        goals.push(newGoal);
-        res.status(200).json(newGoal);
+        const goals = await Goal.find({});
 
-    } else {
-        res.status(400).json({ error: 'Please provide all requrired fields' });
+        res.status(200).json(goals);
+
+    } catch (err) {
+
+        res.status(500).json({
+            error: 'Error getting goals',
+            details: err.message
+        });
     }
 });
 
-router.delete('/removeGoal/:id', (req, res) => {
-    if (req.params && req.params.id && !isNaN(req.params.id)) {
-        const goalId = parseInt(req.params.id);
-        goals = goals.filter(goal => goal.id_ !== goalId);
-        res.json({ message: `Goal with id ${goalId} deleted` });
+
+// Add
+router.post('/addGoal', async (req, res) => {
+
+    const { name, description, duedate } = req.body;
+
+    if (name && description && duedate) {
+
+        try {
+
+            const newGoal = new Goal({
+                name,
+                description,
+                duedate
+            });
+
+            const savedGoal = await newGoal.save();
+
+            res.status(201).json(savedGoal);
+
+        } catch (err) {
+
+            res.status(500).json({
+                error: 'Error saving goal',
+                details: err.message
+            });
+        }
 
     } else {
-        res.status(400).json({ error: 'Please provide a valid goal id' });
+
+        res.status(400).json({
+            error: 'Please provide all required fields'
+        });
+    }
+});
+
+
+// Delete
+router.delete('/removeGoal/:id', async (req, res) => {
+
+    try {
+
+        const deletedGoal = await Goal.findByIdAndDelete(req.params.id);
+
+        if (!deletedGoal) {
+
+            return res.status(404).json({
+                error: 'Goal not found'
+            });
+        }
+
+        res.status(200).json({
+            message: 'Goal deleted successfully',
+            deletedGoal
+        });
+
+    } catch (err) {
+
+        res.status(500).json({
+            error: 'Error deleting goal',
+            details: err.message
+        });
     }
 });
 
